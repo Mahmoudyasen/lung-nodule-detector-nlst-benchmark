@@ -42,13 +42,54 @@ def count(rate, n):
 
 
 def fig1_flow():
-    """Cohort flowchart: the thesis function draws no system labels, so it is reused unchanged."""
-    spec = importlib.util.spec_from_file_location("figs_nlst", REPO / "paper" / "figs_nlst.py")
-    f = importlib.util.module_from_spec(spec); spec.loader.exec_module(f)
-    f.OUT = OUT; f.cohort_flow()
-    img = plt.imread(OUT / "nlst_cohort_flow.png"); (OUT / "nlst_cohort_flow.png").unlink(); (OUT / "nlst_cohort.json").unlink()
-    h, w = img.shape[:2]; fig = plt.figure(figsize=(w / 200, h / 200)); ax = fig.add_axes((0, 0, 1, 1)); ax.imshow(img); ax.set_axis_off()
-    save(fig, 1)
+    """Cohort flowchart at exam level, every count computed from the data (no hard-coded numbers)."""
+    import pandas as pd
+    from matplotlib.patches import FancyBboxPatch
+    from lungcad.wp4.labels import exam_table
+    from lungcad.data import nlst as N
+    e = exam_table()
+    inv = pd.read_csv(N.META / "nlst_primary_series.csv", usecols=["PatientID", "round"], low_memory=False).rename(columns={"PatientID": "pid"})
+    u = N.usable_series(); u = u.rename(columns={"PatientID": "pid"}) if "PatientID" in u else u
+    ex = N.exclusions()
+    a = e.merge(inv.drop_duplicates(), on=["pid", "round"]); b = e.merge(u[["pid", "round"]].drop_duplicates(), on=["pid", "round"])
+    no_ct = set(e.pid) - set(inv.pid)
+    n_ex_noct = int(e.pid.isin(no_ct).sum())
+    n_mask = int(ex.reason.str.contains('mask').sum()); n_conv = len(ex) - n_mask
+    assert n_mask + n_conv == len(a) - len(b), (n_mask, n_conv)
+    H = R["H1"]; reg = json.load(open(WP4 / "registration" / "summary.json"))
+    assert len(b) == H["baseline"]["n_exams"] + H["after"]["n_exams"]
+    g = lambda grp: ROWS[("max_fused_B_s0", grp)]
+
+    def box(ax, x, y, w, h, text, fc, ec, fs=9.5):
+        ax.add_patch(FancyBboxPatch((x - w / 2, y - h / 2), w, h, boxstyle="round,pad=0.01,rounding_size=0.015", fc=fc, ec=ec, lw=1.1))
+        ax.text(x, y, text, ha="center", va="center", fontsize=fs, color=INK)
+
+    def arrow(ax, x0, y0, x1, y1, c=MUTED):
+        ax.annotate("", xy=(x1, y1), xytext=(x0, y0), arrowprops=dict(arrowstyle="-|>", color=c, lw=1.1))
+
+    fig, ax = plt.subplots(figsize=(8.4, 8.2)); ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.set_axis_off()
+    MX, MW, MH = 0.30, 0.56, 0.085
+    steps = [(0.93, f"NLST CT arm, public clinical data:\n{len(e):,} screening exams with an official result\n({e.pid.nunique():,} participants)"),
+             (0.70, f"Exams with a primary CT series\nin the public image collection:\n{len(a):,} ({a.pid.nunique():,} participants)"),
+             (0.47, f"Analysed screening exams:\n{len(b):,} ({b.pid.nunique():,} participants)")]
+    for y, txt in steps: box(ax, MX, y, MW, MH, txt, "#eef3fb", BLUE)
+    for (y0, _), (y1, _) in zip(steps, steps[1:]): arrow(ax, MX, y0 - MH / 2, MX, y1 + MH / 2)
+    EX, EW = 0.80, 0.37
+    excl = [(0.815, f"Excluded: {len(e) - len(a):,} exams without a CT\nseries in the image collection, including\nall {n_ex_noct:,} exams of {len(no_ct):,} participants\nwithout any CT images"),
+            (0.585, f"Excluded: {len(a) - len(b):,} series that failed\nconversion ({n_conv} defective DICOM files,\n{n_mask} lung-mask failures)")]
+    for y, txt in excl:
+        box(ax, EX, y, EW, 0.105, txt, "#fbf1ec", ORANGE, fs=8.8)
+        ax.plot([MX, EX - EW / 2 - 0.004], [y, y], color=ORANGE, lw=1.1); arrow(ax, EX - EW / 2 - 0.03, y, EX - EW / 2, y, c=ORANGE)
+    yb, BH = 0.24, 0.13
+    box(ax, 0.20, yb, 0.36, BH, f"Baseline (first screen received)\n{int(g('baseline')['n_exams']):,} exams\n{int(g('baseline')['n_cancer'])} with cancer present", "#eefaf5", GREEN)
+    box(ax, 0.705, yb, 0.53, BH, f"After baseline\n{int(g('after')['n_exams']):,} exams, {int(g('after')['n_cancer'])} with cancer present\n"
+        f"first after baseline: {int(g('after1')['n_exams']):,} ({int(g('after1')['n_cancer'])})\nsecond after baseline: {int(g('after2')['n_exams']):,} ({int(g('after2')['n_cancer'])})", "#eefaf5", GREEN)
+    ys = steps[-1][0] - MH / 2
+    ax.plot([MX, MX], [ys, 0.335], color=MUTED, lw=1.1); ax.plot([0.20, 0.705], [0.335, 0.335], color=MUTED, lw=1.1)
+    arrow(ax, 0.20, 0.335, 0.20, yb + BH / 2); arrow(ax, 0.705, 0.335, 0.705, yb + BH / 2)
+    box(ax, 0.705, 0.07, 0.53, 0.08, f"Prior screen registered: {reg['ok']:,} of {reg['pairs']:,}\npairs passed quality control", "#f4f6fa", GREY, fs=9)
+    arrow(ax, 0.705, yb - BH / 2, 0.705, 0.07 + 0.04)
+    fig.tight_layout(); save(fig, 1)
 
 
 def fig2_roc():
