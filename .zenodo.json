@@ -1,0 +1,11 @@
+{
+  "title": "Code and time-stamped analysis plan for the NLST evaluation of a two-stage lung-nodule detection system",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {"name": "Yaseen, Mahmoud S.", "affiliation": "Istanbul Aydin University"},
+    {"name": "Okatan, Ali", "affiliation": "Istanbul Aydin University"}
+  ],
+  "description": "Code, configuration and the time-stamped analysis plan for a pre-specified per-exam comparison of a frozen two-stage lung-nodule detection system (3D RetinaNet detector and multi-scale false-positive reducer, trained on LUNA16) with the National Lung Screening Trial radiologists at matched sensitivity, with and without features from the registered prior screen. No NLST data are included; the images and clinical data are available from The Cancer Imaging Archive (DOI 10.7937/TCIA.HMQ8-J677).",
+  "keywords": ["lung cancer screening", "National Lung Screening Trial", "nodule detection", "deep learning", "computed tomography"]
+}

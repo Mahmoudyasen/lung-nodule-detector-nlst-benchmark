@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+paper/figures/
+data/
+work/
+*.parquet
+*.lz4
