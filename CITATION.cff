@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite it as below."
 title: "Code and time-stamped analysis plan for the NLST evaluation of a two-stage lung-nodule detection system"
-version: 1.0.1
-date-released: 2026-11-26
+version: 1.1.0
+date-released: 2026-12-03
 license: MIT
 repository-code: "https://github.com/Mahmoudyasen/lung-nodule-detector-nlst-benchmark"
 authors:

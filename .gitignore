@@ -1,7 +1,9 @@
 __pycache__/
 *.pyc
 paper/figures/
-data/
+data/*
+!data/README.md
+!data/nlst_exam_scores.csv
 work/
 *.parquet
 *.lz4
